@@ -2,20 +2,23 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { useAuth } from '@/components/auth-provider';
+import { useAuth, type OAuthProvider } from '@/components/auth-provider';
 import { MIN_PASSWORD_LENGTH, validateEmail, validatePassword } from '@/lib/auth';
 
 type Mode = 'in' | 'up' | 'forgot';
 
-// Real sign-in, registration, and password reset through Supabase Auth (SPEC 13).
+// Real sign-in, registration, password reset, and Google/GitHub sign-in through Supabase Auth (SPEC 13).
 export function AuthForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const errorParam = searchParams.get('error');
   const initialError =
-    searchParams.get('error') === 'confirm'
+    errorParam === 'confirm'
       ? 'That confirmation link is invalid or expired. Try again.'
-      : null;
-  const { signIn, signUp, requestPasswordReset } = useAuth();
+      : errorParam === 'oauth'
+        ? 'Sign-in with that provider was cancelled or failed. Try again.'
+        : null;
+  const { signIn, signUp, signInWithOAuth, requestPasswordReset } = useAuth();
   const [mode, setMode] = useState<Mode>('in');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -23,6 +26,19 @@ export function AuthForm() {
   const [error, setError] = useState<string | null>(initialError);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+
+  // On success the browser leaves for the provider, so pending stays set until the page unloads.
+  const onOAuth = async (provider: OAuthProvider) => {
+    if (pending) return;
+    setError(null);
+    setNotice(null);
+    setPending(true);
+    const message = await signInWithOAuth(provider);
+    if (message) {
+      setPending(false);
+      setError(message);
+    }
+  };
 
   const switchMode = (next: Mode) => {
     setMode(next);
@@ -233,10 +249,20 @@ export function AuthForm() {
 
         <div className="auth-divider">OR CONTINUE WITH</div>
         <div className="social">
-          <button className="btn ghost" type="button">
+          <button
+            className="btn ghost"
+            type="button"
+            disabled={pending}
+            onClick={() => onOAuth('google')}
+          >
             ◆ GOOGLE
           </button>
-          <button className="btn ghost" type="button">
+          <button
+            className="btn ghost"
+            type="button"
+            disabled={pending}
+            onClick={() => onOAuth('github')}
+          >
             ▣ GITHUB
           </button>
         </div>

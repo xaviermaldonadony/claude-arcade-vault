@@ -28,7 +28,15 @@ export async function proxy(request: NextRequest) {
   });
 
   // getUser() validates the token with Supabase and refreshes it when it has expired.
-  await supabase.auth.getUser();
+  const { data } = await supabase.auth.getUser();
+
+  // Signed-in players do not see the sign-in form (SPEC 13). Exact path only, so /auth/callback and
+  // /auth/update-password still work for a recovery session. Refreshed cookies move to the redirect.
+  if (data.user && request.nextUrl.pathname === '/auth') {
+    const redirect = NextResponse.redirect(new URL('/', request.url));
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    return redirect;
+  }
 
   return response;
 }

@@ -10,6 +10,11 @@ export async function GET(request: NextRequest) {
   const origin = request.nextUrl.origin;
   const next = safeNext(request.nextUrl.searchParams.get('next'));
 
+  // The provider sent an error (for example the player cancelled on Google or GitHub).
+  if (request.nextUrl.searchParams.get('error')) {
+    return NextResponse.redirect(`${origin}/auth?error=oauth`);
+  }
+
   if (!code) {
     return NextResponse.redirect(`${origin}/auth?error=confirm`);
   }

@@ -269,6 +269,40 @@ a {
 .av-nav .auth-btn {
   margin-left: 16px;
 }
+/* Account menu (signed in). The wrapper carries the spacing, so the button inside has none. */
+.av-nav .account {
+  position: relative;
+  margin-left: 16px;
+}
+.av-nav .account .auth-btn {
+  margin-left: 0;
+}
+/* Sits under the name button at exactly its width, so SIGN OUT matches the trigger. */
+.av-nav .account-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+}
+.av-nav .account-menu .auth-btn {
+  width: 100%;
+}
+.av-mobile-panel .account-email {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-faint);
+  word-break: break-all;
+}
+.av-mobile-panel .account-mobile {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 12px;
+  border-bottom: 1px dashed var(--line-2);
+}
 .av-nav .hamburger {
   display: none;
 }

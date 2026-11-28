@@ -11,6 +11,8 @@ import { createBrowserSupabase } from '@/lib/supabase/client';
 
 export type User = { name: string; email: string };
 
+export type OAuthProvider = 'google' | 'github';
+
 export type SignUpResult = {
   error: string | null;
   needsConfirmation: boolean; // True when Supabase sent a confirmation email and no session was created.
@@ -21,6 +23,7 @@ type AuthContextValue = {
   ready: boolean; // False until the first session read (INITIAL_SESSION). Lets pages tell loading from signed out.
   signIn: (email: string, password: string) => Promise<string | null>;
   signUp: (name: string, email: string, password: string) => Promise<SignUpResult>;
+  signInWithOAuth: (provider: OAuthProvider) => Promise<string | null>; // Null once the redirect starts.
   requestPasswordReset: (email: string) => Promise<string | null>;
   updatePassword: (password: string) => Promise<string | null>;
   signOut: () => Promise<void>;
@@ -95,6 +98,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       user,
       ready: authReady,
+      signInWithOAuth: async (provider) => {
+        if (!supabase) return NOT_CONFIGURED;
+        // The browser leaves for the provider. The return lands on /auth/callback, which exchanges the code.
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider,
+          options: { redirectTo: `${window.location.origin}/auth/callback` },
+        });
+        return error ? authErrorMessage(error.message) : null;
+      },
       requestPasswordReset: async (email) => {
         if (!supabase) return NOT_CONFIGURED;
         const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {

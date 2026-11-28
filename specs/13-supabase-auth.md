@@ -2,13 +2,14 @@
 
 > **Objective:** Replace the mock sign-in with real accounts. Players register with email, password, and a display name, then sign in. Sessions live in cookies that the server can read. The `/auth` page keeps its current design and gains working forms.
 
-**Status:** Draft (amended for OAuth: Google and GitHub sign-in. Email/password part implemented; account create, confirm, and sign-out not yet run against the live project; OAuth not yet implemented. See Acceptance.)
+**Status:** Draft. Code is in place for email/password, password reset, unique usernames (migration 0007 applied), Google and GitHub OAuth, the `/auth` redirect for signed-in players, and the account menu with SIGN OUT. Verified by the project owner: account creation, the confirmation email, and sign-up and sign-in with Google. Verified by the agent: build, lint, typecheck, and that the Google and GitHub redirects start (no sign-in completed). Not yet verified: GitHub sign-in, the confirmation link, sign-out, password reset, the unique-name error, and the signed-in redirect and account menu. See Acceptance.
 
 ## Scope
 
 - Email and password accounts with Supabase Auth.
 - Password reset (amendment): a "FORGOT PASSWORD?" link on SIGN IN sends a reset email through Supabase Auth. The link opens a new-password form at `/auth/update-password`.
 - OAuth sign-in with Google and GitHub through Supabase Auth (amendment, see OAuth section).
+- Signed-in players are redirected away from `/auth` by `proxy.ts` (amendment). The nav shows an account menu: the name opens a panel with the email and a SIGN OUT button. Clicking the name does not sign out (amendment).
 - `/auth` page with two modes: SIGN IN and CREATE ACCOUNT. Same card design as SPEC 01. The Google and GitHub buttons start OAuth in both modes.
 - Display name: the `username` field, normalized as today (trimmed, uppercased, max 10 characters). When the name is blank, it is the email's local part (the text before `@`, normalized the same way); `PLAYER1` only if that is also empty. Stored in `public.profiles.username`, which is unique (amendment, see Unique usernames). `user_metadata.name` is kept as a copy at sign-up.
 - Unique usernames (amendment): one `public.profiles` row per account, with a unique `username`. Sign-up checks availability first, and a database unique constraint is the final guard.
@@ -109,11 +110,13 @@
 14. **Callback `next`.** Add `safeNext(raw)` to `lib/auth.ts` and use it in `app/auth/callback/route.ts` for the redirect target.
 15. **OAuth code.** Add `signInWithOAuth` to the provider (see Client state). Wire the Google and GitHub buttons in `components/auth-form.tsx` to it, with a pending state and an error line on failure. Add the display-name fallback in `toUser`. Verify with `npx tsc --noEmit`, `npm run lint`, and `npm run build`.
 
+16. **Signed-in redirect and account menu (amendment).** In `proxy.ts`, when `getUser()` returns a user and the path is exactly `/auth`, redirect to `/` and copy the refreshed cookies onto the redirect. `/auth/callback` and `/auth/update-password` are not affected. In `components/nav.tsx`, replace the sign-out-on-click button with an account menu (`aria-haspopup="menu"`, `aria-expanded`). It shows one SIGN OUT button at the same width as the name button, closes on outside click, Escape, or navigation, and sign-out stays on the current route. The mobile panel shows the name, email, and SIGN OUT when signed in, and no longer links to `/auth`. Styles are in `app/arcade.css` next to `.av-nav .auth-btn`.
+
 ## Acceptance criteria
 
 - [ ] `npx tsc --noEmit` and `npm run lint` pass.
-- [ ] CREATE ACCOUNT with a valid email, password of 8+ characters, and username `kai` creates an account. `user_metadata.name` is `KAI`.
-- [ ] With email confirmation on, CREATE ACCOUNT shows the "check your email" notice and does not sign in.
+- [x] CREATE ACCOUNT with a valid email, password of 8+ characters, and username `kai` creates an account. Verified by the project owner. The name is stored in `profiles.username`, not checked here.
+- [x] With email confirmation on, the confirmation email arrives after CREATE ACCOUNT (verified by the project owner). The on-screen "check your email" notice is not yet checked.
 - [ ] The confirmation link opens `/auth/callback`, creates a session, and lands on `/` signed in as `KAI`.
 - [ ] SIGN IN with the right password lands on `/` and the nav shows `KAI ▾`.
 - [ ] SIGN IN with a wrong password shows one short error line and stays on `/auth`.
@@ -137,6 +140,12 @@
 - [ ] Opening `/auth/update-password` with no session shows one error line and a link to `/auth`.
 - [ ] `/auth/callback?code=…&next=//evil.example` and `next=https://…` both land on `/`, not an external URL.
 - [ ] Games, Library, and Hall of Fame still load signed out and signed in.
+
+- [ ] Signed in, visiting `/auth` lands on `/` with no flash of the sign-in form. `/auth/update-password` still loads with a valid reset link.
+- [ ] Signed in, clicking the name in the nav opens the account menu and does not sign out. The menu shows SIGN OUT, the same width as the name button.
+- [ ] The account menu closes on outside click, on Escape, and on navigation.
+- [ ] SIGN OUT clears the session, the nav shows Sign In on the same route, and `/auth` shows the form again.
+- [ ] Under 840px wide, the mobile panel shows the name, email, and SIGN OUT when signed in, and Sign In when signed out.
 
 ## Risks
 
