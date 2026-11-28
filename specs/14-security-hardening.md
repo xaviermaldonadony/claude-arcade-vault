@@ -84,15 +84,25 @@ The password rules are code, not data: constants and a pure function in `lib/aut
 
 Filled in during step 1, step 7, and step 9.
 
-| Check                                        | Before                                | After     |
-| -------------------------------------------- | ------------------------------------- | --------- |
-| RLS on `games` / `scores` / `profiles`       | _pending_                             | _pending_ |
-| Advisor: `rls_policy_always_true`            | 1 (`scores_insert_public`)            | _pending_ |
-| Advisor: anon/authenticated SECURITY DEFINER | 6 (3 functions x 2 roles)             | _pending_ |
-| Security headers on `/`                      | none                                  | _pending_ |
-| Dashboard minimum password length            | 6                                     | _pending_ |
-| Dashboard password requirements              | lowercase, uppercase, digits, symbols | _pending_ |
-| Leaked password protection                   | off (Pro plan only)                   | off       |
+| Check                                        | Before                                           | After     |
+| -------------------------------------------- | ------------------------------------------------ | --------- |
+| RLS on `games` / `scores` / `profiles`       | on / on / on                                     | _pending_ |
+| Advisor: `rls_policy_always_true`            | 0 reported in step 1 (spec expected 1, see note) | _pending_ |
+| Advisor: anon/authenticated SECURITY DEFINER | 6 (3 functions x 2 roles)                        | _pending_ |
+| Security headers on `/`                      | none                                             | _pending_ |
+| Dashboard minimum password length            | 6                                                | _pending_ |
+| Dashboard password requirements              | lowercase, uppercase, digits, symbols            | _pending_ |
+| Leaked password protection                   | off (Pro plan only)                              | off       |
+
+**Step 1 advisor list (`get_advisors` security, before migration):**
+
+- `anon_security_definer_function_executable` (WARN, 3): `bump_game_plays()`, `handle_new_user()`, `username_available(p_name text)`.
+- `authenticated_security_definer_function_executable` (WARN, 3): the same three functions.
+- `auth_leaked_password_protection` (WARN, 1): leaked password protection disabled (accepted, Pro plan).
+
+Note: `rls_policy_always_true` for `scores_insert_public` was not reported. Step 7 must still confirm the policy is gone with `pg_policies`.
+
+Step 1 `list_migrations` (before 0008): `games_and_scores`, `anon_table_grants`, `add_tetris_game`, `add_arkanoid_game`, `move_serpentine_to_snake`, `add_frogger_game`, `profiles_unique_username`.
 
 ## Acceptance criteria
 
