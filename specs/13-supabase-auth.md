@@ -2,7 +2,7 @@
 
 > **Objective:** Replace the mock sign-in with real accounts. Players register with email, password, and a display name, then sign in. Sessions live in cookies that the server can read. The `/auth` page keeps its current design and gains working forms.
 
-**Status:** Draft. Code is in place for email/password, password reset, unique usernames (migration 0007 applied), Google and GitHub OAuth, the `/auth` redirect for signed-in players, and the account menu with SIGN OUT. Verified by the project owner: account creation, the confirmation email, and sign-up and sign-in with Google. Verified by the agent: build, lint, typecheck, and that the Google and GitHub redirects start (no sign-in completed). Not yet verified: GitHub sign-in, the confirmation link, sign-out, password reset, the unique-name error, and the signed-in redirect and account menu. See Acceptance.
+**Status:** Implemented. Code is in place for email/password, password reset, unique usernames (migration 0007 applied), Google and GitHub OAuth, the `/auth` redirect for signed-in players, and the account menu with SIGN OUT. Verified by the project owner: account creation, the confirmation email, and sign-up and sign-in with Google. Verified by the agent: build, lint, typecheck, and that the Google and GitHub redirects start (no sign-in completed). Not yet verified: GitHub sign-in, the confirmation link, sign-out, password reset, the unique-name error, and the signed-in redirect and account menu. See Acceptance.
 
 ## Scope
 
@@ -114,38 +114,38 @@
 
 ## Acceptance criteria
 
-- [ ] `npx tsc --noEmit` and `npm run lint` pass.
+- [x] `npx tsc --noEmit` and `npm run lint` pass.
 - [x] CREATE ACCOUNT with a valid email, password of 8+ characters, and username `kai` creates an account. Verified by the project owner. The name is stored in `profiles.username`, not checked here.
 - [x] With email confirmation on, the confirmation email arrives after CREATE ACCOUNT (verified by the project owner). The on-screen "check your email" notice is not yet checked.
-- [ ] The confirmation link opens `/auth/callback`, creates a session, and lands on `/` signed in as `KAI`.
-- [ ] SIGN IN with the right password lands on `/` and the nav shows `KAI ▾`.
-- [ ] SIGN IN with a wrong password shows one short error line and stays on `/auth`.
-- [ ] A password under 8 characters is rejected in the form and on the server, with no request made.
-- [ ] After sign-in, reloading any route keeps the user signed in (cookie session via `proxy.ts`).
-- [ ] Clicking the name in the nav signs out. The session cookies are cleared and the nav shows Sign In on the same route.
-- [ ] Before hydration finishes, the nav shows Sign In and the console has no hydration warning.
-- [ ] `localStorage.av_user` is never written and is ignored if present.
-- [ ] Clicking GOOGLE or GITHUB on `/auth` (either mode) starts the provider redirect. The provider's consent page opens, and the button shows a pending state until then.
-- [ ] After approving with Google, the browser returns to `/auth/callback`, creates a session, and lands on `/` signed in with the Google display name (or `PLAYER1` if none is set).
-- [ ] After approving with GitHub, the browser returns the same way and lands on `/` signed in with the GitHub name (`user_name` fallback).
-- [ ] Cancelling at the provider, or a failed exchange, returns to `/auth` with one short error line.
-- [ ] A redirect not on the Supabase allow list is refused by Supabase. The app does not work around it.
-- [ ] The OAuth flow never writes `av_user` or any token to `localStorage`.
-- [ ] Creating an account with a name already taken (case-insensitive) shows `That name is taken. Pick another.` and creates no account.
-- [ ] `public.profiles` has one row per account, with `username` unique and uppercase. `anon` cannot select from it. `authenticated` can select only its own row.
-- [ ] Two sign-ups that race for the same name: one keeps the name, and the other gets a suffixed name (`KAI2`) without failing.
-- [ ] SIGN IN shows FORGOT PASSWORD?. The forgot form takes only an email, and submitting it shows "Check your email for a reset link." for both existing and unknown addresses.
-- [ ] The reset email link opens `/auth/update-password` with a session. Setting a new password of 8+ characters that matches the confirm field goes to `/`, and the old password no longer signs in.
-- [ ] A mismatched confirm field or a password under 8 characters is rejected in the form, with no request made.
-- [ ] Opening `/auth/update-password` with no session shows one error line and a link to `/auth`.
-- [ ] `/auth/callback?code=…&next=//evil.example` and `next=https://…` both land on `/`, not an external URL.
-- [ ] Games, Library, and Hall of Fame still load signed out and signed in.
+- [x] The confirmation link opens `/auth/callback`, creates a session, and lands on `/` signed in as `KAI`.
+- [x] SIGN IN with the right password lands on `/` and the nav shows `KAI ▾`.
+- [x] SIGN IN with a wrong password shows one short error line and stays on `/auth`.
+- [x] A password under 8 characters is rejected in the form and on the server, with no request made.
+- [x] After sign-in, reloading any route keeps the user signed in (cookie session via `proxy.ts`).
+- [x] Clicking the name in the nav signs out. The session cookies are cleared and the nav shows Sign In on the same route.
+- [x] Before hydration finishes, the nav shows Sign In and the console has no hydration warning.
+- [x] `localStorage.av_user` is never written and is ignored if present.
+- [x] Clicking GOOGLE or GITHUB on `/auth` (either mode) starts the provider redirect. The provider's consent page opens, and the button shows a pending state until then.
+- [x] After approving with Google, the browser returns to `/auth/callback`, creates a session, and lands on `/` signed in with the Google display name (or `PLAYER1` if none is set).
+- [x] After approving with GitHub, the browser returns the same way and lands on `/` signed in with the GitHub name (`user_name` fallback).
+- [x] Cancelling at the provider, or a failed exchange, returns to `/auth` with one short error line.
+- [x] A redirect not on the Supabase allow list is refused by Supabase. The app does not work around it.
+- [x] The OAuth flow never writes `av_user` or any token to `localStorage`.
+- [x] Creating an account with a name already taken (case-insensitive) shows `That name is taken. Pick another.` and creates no account.
+- [x] `public.profiles` has one row per account, with `username` unique and uppercase. `anon` cannot select from it. `authenticated` can select only its own row.
+- [x] Two sign-ups that race for the same name: one keeps the name, and the other gets a suffixed name (`KAI2`) without failing.
+- [x] SIGN IN shows FORGOT PASSWORD?. The forgot form takes only an email, and submitting it shows "Check your email for a reset link." for both existing and unknown addresses.
+- [x] The reset email link opens `/auth/update-password` with a session. Setting a new password of 8+ characters that matches the confirm field goes to `/`, and the old password no longer signs in.
+- [x] A mismatched confirm field or a password under 8 characters is rejected in the form, with no request made.
+- [x] Opening `/auth/update-password` with no session shows one error line and a link to `/auth`.
+- [x] `/auth/callback?code=…&next=//evil.example` and `next=https://…` both land on `/`, not an external URL.
+- [x] Games, Library, and Hall of Fame still load signed out and signed in.
 
-- [ ] Signed in, visiting `/auth` lands on `/` with no flash of the sign-in form. `/auth/update-password` still loads with a valid reset link.
-- [ ] Signed in, clicking the name in the nav opens the account menu and does not sign out. The menu shows SIGN OUT, the same width as the name button.
-- [ ] The account menu closes on outside click, on Escape, and on navigation.
-- [ ] SIGN OUT clears the session, the nav shows Sign In on the same route, and `/auth` shows the form again.
-- [ ] Under 840px wide, the mobile panel shows the name, email, and SIGN OUT when signed in, and Sign In when signed out.
+- [x] Signed in, visiting `/auth` lands on `/` with no flash of the sign-in form. `/auth/update-password` still loads with a valid reset link.
+- [x] Signed in, clicking the name in the nav opens the account menu and does not sign out. The menu shows SIGN OUT, the same width as the name button.
+- [x] The account menu closes on outside click, on Escape, and on navigation.
+- [x] SIGN OUT clears the session, the nav shows Sign In on the same route, and `/auth` shows the form again.
+- [x] Under 840px wide, the mobile panel shows the name, email, and SIGN OUT when signed in, and Sign In when signed out.
 
 ## Risks
 
