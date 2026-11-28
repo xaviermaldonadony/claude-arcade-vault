@@ -1,8 +1,8 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { createBrowserClient } from '@supabase/ssr';
+import type { SupabaseClient } from '@supabase/supabase-js';
 
-// Browser client. Uses only the public URL and publishable key.
+// Browser client. Uses only the public URL and publishable key, and keeps the session in cookies (SPEC 13).
 // Read at call time, so importing this module never throws on its own.
-// Nothing imports it yet (SPEC 04, step 3).
 export function createBrowserSupabase(): SupabaseClient {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
@@ -14,5 +14,5 @@ export function createBrowserSupabase(): SupabaseClient {
     throw new Error('Missing NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY');
   }
 
-  return createClient(url, key);
+  return createBrowserClient(url, key);
 }
