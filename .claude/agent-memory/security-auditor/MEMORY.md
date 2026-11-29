@@ -1,0 +1,2 @@
+- [Accepted risks](accepted-risks.md) — risks the owner accepted in SPEC 13/14; re-confirm each run, do not re-flag as new
+- [Audit 2026-11-28](audit-2026-11-28.md) — first full audit after SPEC 14 merge: F1 DB password in .env.example history (high, unverified), F2 contact no rate limit, F3-F5 low

@@ -40,6 +40,7 @@ Project subagents live in `.claude/agents/`. Each agent's definition file holds 
 - `play-page-viewport`: checks one game's play page fits the desktop and phone viewports and fixes only that game's own styles if it does not.
 - `skin-designer`: audits one game for the three required skins (`classic`, `neo`, `retro`) and adds or fixes missing ones.
 - `game-performance-booster`: measures one game's frame rate on its play page and fixes measured costs in that game's loop and render code. Run by game id (slug).
+- `security-auditor`: report-only audit of the app and Supabase database (RLS, grants, policies, advisors, auth, headers, secrets, deps). Pass a mode (`full`, `db`, `auth`, `headers`, `api`, `secrets`, `deps`). Accepted risks are in its memory. Fixes go through a spec.
 
 Agent memory lives in `.claude/agent-memory/<agent-name>/`. Agents never edit `app/arcade.css` or `specs/`.
 
