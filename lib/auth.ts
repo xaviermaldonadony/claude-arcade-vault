@@ -23,14 +23,18 @@ export const PASSWORD_MIN_LENGTH = 8;
 export type PasswordRuleId = 'length' | 'lower' | 'upper' | 'digit' | 'symbol';
 export type PasswordRule = { id: PasswordRuleId; met: boolean };
 
-// Symbol means any character that is not a letter or a digit (Supabase does not list its symbols).
+// Symbol is one of the ASCII punctuation characters Supabase lists in its weak_password message
+// (SPEC 14). A broader rule (any non-letter, non-digit) accepted characters such as "€", which the
+// server refuses. The server list is the authority: if it changes, change this set and the spec.
+const SYMBOL_PATTERN = /[!@#$%^&*()_+\-=\[\]{};'\\:"|<>?,./`~]/u;
+
 export function passwordRules(password: string): PasswordRule[] {
   return [
     { id: 'length', met: password.length >= PASSWORD_MIN_LENGTH },
     { id: 'lower', met: /\p{Ll}/u.test(password) },
     { id: 'upper', met: /\p{Lu}/u.test(password) },
     { id: 'digit', met: /\p{Nd}/u.test(password) },
-    { id: 'symbol', met: /[^\p{L}\p{N}]/u.test(password) },
+    { id: 'symbol', met: SYMBOL_PATTERN.test(password) },
   ];
 }
 

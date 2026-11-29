@@ -48,7 +48,7 @@ The password rules are code, not data: constants and a pure function in `lib/aut
 2. **Headers.** In `next.config.ts`, add `headers: async () => [{ source: '/(.*)', headers: securityHeaders }]` with the four headers listed in Scope. `Strict-Transport-Security` value: `max-age=31536000` (no `includeSubDomains`, no `preload`). Keep `cacheComponents`, `partialPrefetching`, and the Turbopack rule unchanged. Run `npx tsc --noEmit`.
 3. **Password rules (client, pure logic).** In `lib/auth.ts`:
    - `PASSWORD_MIN_LENGTH = 8`.
-   - `passwordRules(password)` returns five rules, each with `id` and `met`: `length` (8 or more characters), `lower` (a lowercase letter, `\p{Ll}`), `upper` (an uppercase letter, `\p{Lu}`), `digit` (`\p{Nd}`), and `symbol` (any character that is not a letter or a digit, `[^\p{L}\p{N}]`). Use the `u` flag.
+   - `passwordRules(password)` returns five rules, each with `id` and `met`: `length` (8 or more characters), `lower` (a lowercase letter, `\p{Ll}`), `upper` (an uppercase letter, `\p{Lu}`), `digit` (`\p{Nd}`), and `symbol` (one of the ASCII punctuation characters in the server's `weak_password` message, see Decisions). Use the `u` flag.
    - `validatePassword(password)` returns the unmet rules, empty when the password passes.
    - `validateCredentials` for CREATE ACCOUNT and the new-password form uses `validatePassword`. SIGN IN checks only that the fields are not empty.
    - Keep the rules in one place. Name the dashboard setting in a comment so both are changed together.
@@ -84,15 +84,26 @@ The password rules are code, not data: constants and a pure function in `lib/aut
 
 Filled in during step 1, step 7, and step 9.
 
-| Check                                        | Before                                           | After     |
-| -------------------------------------------- | ------------------------------------------------ | --------- |
-| RLS on `games` / `scores` / `profiles`       | on / on / on                                     | _pending_ |
-| Advisor: `rls_policy_always_true`            | 0 reported in step 1 (spec expected 1, see note) | _pending_ |
-| Advisor: anon/authenticated SECURITY DEFINER | 6 (3 functions x 2 roles)                        | _pending_ |
-| Security headers on `/`                      | none                                             | _pending_ |
-| Dashboard minimum password length            | 6                                                | _pending_ |
-| Dashboard password requirements              | lowercase, uppercase, digits, symbols            | _pending_ |
-| Leaked password protection                   | off (Pro plan only)                              | off       |
+| Check                                        | Before                                           | After                                        |
+| -------------------------------------------- | ------------------------------------------------ | -------------------------------------------- |
+| RLS on `games` / `scores` / `profiles`       | on / on / on                                     | _pending_                                    |
+| Advisor: `rls_policy_always_true`            | 0 reported in step 1 (spec expected 1, see note) | _pending_                                    |
+| Advisor: anon/authenticated SECURITY DEFINER | 6 (3 functions x 2 roles)                        | 2 (`username_available` x 2 roles, accepted) |
+| Security headers on `/`                      | none                                             | _pending_                                    |
+| Dashboard minimum password length            | 6                                                | _pending_                                    |
+| Dashboard password requirements              | lowercase, uppercase, digits, symbols            | _pending_                                    |
+| Leaked password protection                   | off (Pro plan only)                              | off                                          |
+
+**Step 7 results (2026-11-29, after migration `0008` applied):**
+
+- `list_tables`: RLS on for `games`, `scores`, `profiles`. Row counts unchanged for `scores` (12), no probe scores written.
+- `pg_policies` on `scores`: `scores_insert_real_games` present, `scores_insert_public` gone.
+- `has_function_privilege`: `false` for `anon` and `authenticated` on `bump_game_plays()` and `handle_new_user()`. `true` for `username_available(text)`.
+- Anon `POST /rest/v1/scores` with `game_id` `block-buster`: refused, `401` / `42501` row-level security.
+- Anon `POST /rest/v1/rpc/bump_game_plays` and `handle_new_user`: `404` / `PGRST202` (not in the REST schema cache). Refused, not a permission error. Owner accepted this as a pass.
+- Anon `POST /auth/v1/signup` with `abcdefgh`: `422` / `weak_password`, no user created. The first attempt (before the owner's dashboard check) returned `200` and created a probe account. That account was deleted.
+- Symbol probe `Abcdef1€`: `422` / `weak_password`. Led to the symbol rule change (see Decisions).
+- Advisors: `anon` and `authenticated` SECURITY DEFINER warnings now only for `username_available` (accepted). `auth_leaked_password_protection` still on (accepted).
 
 **Step 1 advisor list (`get_advisors` security, before migration):**
 
@@ -132,7 +143,7 @@ Step 1 `list_migrations` (before 0008): `games_and_scores`, `anon_table_grants`,
 ## Decisions
 
 - **Yes: client enforces the dashboard password rules.** Eight characters, and at least one lowercase letter, uppercase letter, digit, and symbol. The form blocks the request, so a weak password never reaches Supabase. The server rules stay the authority, and the server parity check in step 7 confirms they match.
-- **Yes: "symbol" means any character that is not a letter or a digit.** Supabase does not list which characters count as symbols. The client uses this broad definition. If the server rejects a password the client accepts, the rule in `passwordRules` is changed to match the server and the spec is updated. Discarded: a fixed list of ASCII punctuation, which could reject a password the server accepts.
+- **Yes: "symbol" means one of the ASCII punctuation characters the server lists.** The server's `weak_password` message lists them: `!@#$%^&*()_+-=[]{};'\:"|<>?,./`~`. The first draft used "any character that is not a letter or a digit". That accepted `€`, and the server refused `Abcdef1€`with`422 weak_password`(step 7 probe, 2026-11-29). The rule was changed to the server list, and the spec is updated to match. If the server list changes, the rule changes with it. A server-side pass for`!`was not proven by a completed signup. The probe`Abcdef1!`returned`429 over_email_send_rate_limit` after the password check, with no user created. Owner accepted this evidence (2026-11-29).
 - **Yes: SIGN IN is not blocked by the new rules.** Existing accounts may have passwords that fail them. Discarded: blocking sign-in, which would lock those players out.
 - **Yes: inline error in the arcade style, not a toast.** The rule list shows what is missing, and one line says the form was not sent. Visual details are left to `/frontend-design` within the existing palette.
 - **Yes: minimum password length of 8 in the dashboard.** It matches the client and the SPEC 13 minimum. The dashboard is at 6 when this spec was written.
