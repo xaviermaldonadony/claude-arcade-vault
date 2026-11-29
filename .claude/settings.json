@@ -11,5 +11,9 @@
         ]
       }
     ]
+  },
+  "enabledPlugins": {
+    "code-simplifier@anthropic-plugin-directory": true,
+    "security-guidance@anthropic-plugin-directory": true
   }
 }
