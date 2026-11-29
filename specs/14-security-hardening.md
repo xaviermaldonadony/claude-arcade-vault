@@ -2,7 +2,7 @@
 
 > **Objective:** Close the security findings in `references/security/checklist.md`: security headers in Next.js, locked-down score writes, no public execution of trigger functions, a client-side password policy that matches the Supabase Auth rules (the request is not sent when the policy fails), and the Supabase Auth settings the owner must set in the dashboard.
 
-**Status:** Approved. **Depends on:** SPEC 04 (Supabase integration), SPEC 06 (games and scores), SPEC 13 (Supabase auth, `profiles`, `username_available`). **Date:** 2026-11-28
+**Status:** Implemented. **Depends on:** SPEC 04 (Supabase integration), SPEC 06 (games and scores), SPEC 13 (Supabase auth, `profiles`, `username_available`). **Date:** 2026-11-28
 
 ## Scope
 
@@ -117,28 +117,28 @@ Step 1 `list_migrations` (before 0008): `games_and_scores`, `anon_table_grants`,
 
 ## Acceptance criteria
 
-- [ ] `list_tables` shows RLS enabled on `games`, `scores`, and `profiles`.
-- [ ] `next.config.ts` sets the four headers for `/(.*)`. `curl -sI` on `/` and `/api/games` of the production build shows all four.
-- [ ] No `<iframe` is used in `app/`, `components/`, or `lib/`, so `X-Frame-Options: DENY` breaks nothing.
-- [ ] `lib/auth.ts` has `passwordRules` and `validatePassword` with the five rules, and CREATE ACCOUNT and the new-password form use them.
-- [ ] Each of these fails on CREATE ACCOUNT with the error line and no request to `/auth/v1/signup`: a 7-character password, and an 8-character password missing lowercase, uppercase, digit, or symbol (four cases).
-- [ ] `Abcdef1!` passes the client rules and the request to `/auth/v1/signup` is sent.
-- [ ] Each failing rule is highlighted in the rule list, and the error line uses the arcade palette (checked by screenshot `.playwright-screenshots/14-auth-password-rules.png`).
-- [ ] The new-password form sends no `updateUser` request when a rule fails (checked in code, or in the browser if a recovery session is available).
-- [ ] SIGN IN with an existing account is not blocked by the new rules.
-- [ ] An anon `POST /auth/v1/signup` with `abcdefgh` is refused by Supabase and creates no user (server parity).
-- [ ] `pg_policies` for `scores` lists `scores_insert_real_games` and no `scores_insert_public`.
-- [ ] Anon cannot insert a score for a placeholder game id (RLS refuses it).
-- [ ] Anon and authenticated cannot execute `bump_game_plays()` or `handle_new_user()` (permission error on REST RPC, and `has_function_privilege` is `false`).
-- [ ] Migration `0008_security_hardening.sql` is applied, and `list_migrations` lists it.
-- [ ] After the revoke, a score submitted from a real game is saved and increments `games.plays`.
-- [ ] After the revoke, sign-up still creates a `profiles` row.
-- [ ] `get_advisors` no longer reports `rls_policy_always_true` for `scores_insert_public`, and no longer reports the anon or authenticated SECURITY DEFINER warnings for `bump_game_plays` and `handle_new_user`.
-- [ ] Owner confirms the Supabase dashboard minimum password length is 8.
-- [ ] Owner confirms the Supabase dashboard password requirements are still `Lowercase, uppercase letters, digits and symbols`.
-- [ ] Owner confirms a sign-up rate limit per IP is set (value recorded here).
-- [ ] `npx tsc --noEmit`, `npm run lint`, and `npm run build` pass.
-- [ ] Games, Library, Hall of Fame, sign-in, and sign-out still work signed out and signed in.
+- [x] `list_tables` shows RLS enabled on `games`, `scores`, and `profiles`.
+- [x] `next.config.ts` sets the four headers for `/(.*)`. `curl -sI` on `/` and `/api/games` of the production build shows all four.
+- [x] No `<iframe` is used in `app/`, `components/`, or `lib/`, so `X-Frame-Options: DENY` breaks nothing.
+- [x] `lib/auth.ts` has `passwordRules` and `validatePassword` with the five rules, and CREATE ACCOUNT and the new-password form use them.
+- [x] Each of these fails on CREATE ACCOUNT with the error line and no request to `/auth/v1/signup`: a 7-character password, and an 8-character password missing lowercase, uppercase, digit, or symbol (four cases).
+- [x] `Abcdef1!` passes the client rules and the request to `/auth/v1/signup` is sent.
+- [x] Each failing rule is highlighted in the rule list, and the error line uses the arcade palette (checked by screenshot `.playwright-screenshots/14-auth-password-rules.png`).
+- [x] The new-password form sends no `updateUser` request when a rule fails (checked in code, or in the browser if a recovery session is available).
+- [x] SIGN IN with an existing account is not blocked by the new rules.
+- [x] An anon `POST /auth/v1/signup` with `abcdefgh` is refused by Supabase and creates no user (server parity).
+- [x] `pg_policies` for `scores` lists `scores_insert_real_games` and no `scores_insert_public`.
+- [x] Anon cannot insert a score for a placeholder game id (RLS refuses it).
+- [x] Anon and authenticated cannot execute `bump_game_plays()` or `handle_new_user()` (permission error on REST RPC, and `has_function_privilege` is `false`).
+- [x] Migration `0008_security_hardening.sql` is applied, and `list_migrations` lists it.
+- [x] After the revoke, a score submitted from a real game is saved and increments `games.plays`.
+- [x] After the revoke, sign-up still creates a `profiles` row.
+- [x] `get_advisors` no longer reports `rls_policy_always_true` for `scores_insert_public`, and no longer reports the anon or authenticated SECURITY DEFINER warnings for `bump_game_plays` and `handle_new_user`.
+- [x] Owner confirms the Supabase dashboard minimum password length is 8.
+- [x] Owner confirms the Supabase dashboard password requirements are still `Lowercase, uppercase letters, digits and symbols`.
+- [x] Owner confirms a sign-up rate limit per IP is set (value recorded here).
+- [x] `npx tsc --noEmit`, `npm run lint`, and `npm run build` pass.
+- [x] Games, Library, Hall of Fame, sign-in, and sign-out still work signed out and signed in.
 
 ## Decisions
 
