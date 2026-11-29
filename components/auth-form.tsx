@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { useAuth, type OAuthProvider } from '@/components/auth-provider';
-import { MIN_PASSWORD_LENGTH, validateEmail, validatePassword } from '@/lib/auth';
+import { PASSWORD_MIN_LENGTH, validateEmail, validatePassword } from '@/lib/auth';
 
 type Mode = 'in' | 'up' | 'forgot';
 
@@ -65,8 +65,12 @@ export function AuthForm() {
       return;
     }
 
-    const passwordError = validatePassword(password);
-    if (passwordError) return setError(passwordError);
+    // SIGN IN only needs a password (SPEC 14: older accounts may fail the new rules).
+    if (!password) return setError('Enter your password.');
+    if (mode === 'up' && validatePassword(password).length > 0) {
+      // Step 4 replaces this with the rule list and the arcade error line.
+      return setError('Password does not meet the rules.');
+    }
 
     setPending(true);
     if (mode === 'in') {
@@ -171,7 +175,7 @@ export function AuthForm() {
                 autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder={`${MIN_PASSWORD_LENGTH}+ characters`}
+                placeholder={`${PASSWORD_MIN_LENGTH}+ characters`}
               />
             </div>
           )}

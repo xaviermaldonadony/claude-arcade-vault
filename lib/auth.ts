@@ -2,7 +2,6 @@
 
 export const DEFAULT_NAME = 'PLAYER1';
 export const MAX_NAME_LENGTH = 10;
-export const MIN_PASSWORD_LENGTH = 8;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -16,10 +15,28 @@ export function validateEmail(email: string): string | null {
   return EMAIL_PATTERN.test(email.trim()) ? null : 'Enter a valid email address.';
 }
 
-export function validatePassword(password: string): string | null {
-  return password.length >= MIN_PASSWORD_LENGTH
-    ? null
-    : `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
+// Password rules (SPEC 14). They mirror the Supabase dashboard setting "Password requirements:
+// Lowercase, uppercase letters, digits and symbols" and the dashboard "Minimum password length"
+// (set to 8). If one changes in the dashboard, change this file too, and the spec.
+export const PASSWORD_MIN_LENGTH = 8;
+
+export type PasswordRuleId = 'length' | 'lower' | 'upper' | 'digit' | 'symbol';
+export type PasswordRule = { id: PasswordRuleId; met: boolean };
+
+// Symbol means any character that is not a letter or a digit (Supabase does not list its symbols).
+export function passwordRules(password: string): PasswordRule[] {
+  return [
+    { id: 'length', met: password.length >= PASSWORD_MIN_LENGTH },
+    { id: 'lower', met: /\p{Ll}/u.test(password) },
+    { id: 'upper', met: /\p{Lu}/u.test(password) },
+    { id: 'digit', met: /\p{Nd}/u.test(password) },
+    { id: 'symbol', met: /[^\p{L}\p{N}]/u.test(password) },
+  ];
+}
+
+// Returns the unmet rules. Empty when the password passes.
+export function validatePassword(password: string): PasswordRule[] {
+  return passwordRules(password).filter((rule) => !rule.met);
 }
 
 export function validatePasswordMatch(password: string, confirm: string): string | null {

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '@/components/auth-provider';
-import { MIN_PASSWORD_LENGTH, validatePassword, validatePasswordMatch } from '@/lib/auth';
+import { PASSWORD_MIN_LENGTH, validatePassword, validatePasswordMatch } from '@/lib/auth';
 
 // New-password form for a reset link (SPEC 13). The callback has already created the recovery session.
 export function UpdatePasswordForm() {
@@ -20,7 +20,11 @@ export function UpdatePasswordForm() {
     if (pending) return;
     setError(null);
 
-    const passwordError = validatePassword(password) ?? validatePasswordMatch(password, confirm);
+    // Step 4 replaces this with the rule list and the arcade error line.
+    const passwordError =
+      validatePassword(password).length > 0
+        ? 'Password does not meet the rules.'
+        : validatePasswordMatch(password, confirm);
     if (passwordError) return setError(passwordError);
 
     setPending(true);
@@ -79,7 +83,7 @@ export function UpdatePasswordForm() {
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder={`${MIN_PASSWORD_LENGTH}+ characters`}
+                placeholder={`${PASSWORD_MIN_LENGTH}+ characters`}
               />
             </div>
             <div className="field">
