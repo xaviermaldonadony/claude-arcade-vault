@@ -1493,6 +1493,47 @@ a.detail-cover:focus-visible {
   border-color: var(--cyan);
   box-shadow: 0 0 12px rgba(0, 245, 255, 0.35);
 }
+/* SPEC 14: password field error state and rule list (CREATE ACCOUNT, new-password form). */
+.field.is-error input {
+  border-color: var(--magenta);
+  box-shadow: 0 0 10px rgba(255, 0, 110, 0.35);
+}
+.pw-rules {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 8px 12px;
+  font-family: var(--pixel);
+  font-size: 8px;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+}
+.pw-rules li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-faint);
+}
+.pw-rules li::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border: 1px solid currentColor;
+}
+.pw-rules li.met {
+  color: var(--green);
+  text-shadow: 0 0 6px rgba(0, 255, 136, 0.5);
+}
+.pw-rules li.met::before {
+  background: currentColor;
+}
+.pw-rules li.failed {
+  color: var(--magenta);
+  text-shadow: 0 0 6px rgba(255, 0, 110, 0.5);
+}
 .auth-divider {
   display: flex;
   align-items: center;
