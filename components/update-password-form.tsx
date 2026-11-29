@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '@/components/auth-provider';
-import { MIN_PASSWORD_LENGTH, validatePassword, validatePasswordMatch } from '@/lib/auth';
+import { PasswordRules } from '@/components/password-rules';
+import { PASSWORD_MIN_LENGTH, validatePassword, validatePasswordMatch } from '@/lib/auth';
 
 // New-password form for a reset link (SPEC 13). The callback has already created the recovery session.
 export function UpdatePasswordForm() {
@@ -14,14 +15,22 @@ export function UpdatePasswordForm() {
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  // Set by a failed submit: marks the password field and the unmet rules (SPEC 14).
+  const [passwordFailed, setPasswordFailed] = useState(false);
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (pending) return;
     setError(null);
+    setPasswordFailed(false);
 
-    const passwordError = validatePassword(password) ?? validatePasswordMatch(password, confirm);
-    if (passwordError) return setError(passwordError);
+    // Rules fail: no updateUser request is sent.
+    if (validatePassword(password).length > 0) {
+      setPasswordFailed(true);
+      return setError('PASSWORD DOES NOT MEET THE RULES');
+    }
+    const mismatch = validatePasswordMatch(password, confirm);
+    if (mismatch) return setError(mismatch);
 
     setPending(true);
     const message = await updatePassword(password);
@@ -70,7 +79,7 @@ export function UpdatePasswordForm() {
           </>
         ) : (
           <form onSubmit={onSubmit} noValidate>
-            <div className="field">
+            <div className={`field${passwordFailed ? ' is-error' : ''}`}>
               <label htmlFor="auth-new-password">New password</label>
               <input
                 id="auth-new-password"
@@ -79,8 +88,9 @@ export function UpdatePasswordForm() {
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder={`${MIN_PASSWORD_LENGTH}+ characters`}
+                placeholder={`${PASSWORD_MIN_LENGTH}+ characters`}
               />
+              <PasswordRules password={password} failed={passwordFailed} />
             </div>
             <div className="field">
               <label htmlFor="auth-confirm-password">Confirm password</label>

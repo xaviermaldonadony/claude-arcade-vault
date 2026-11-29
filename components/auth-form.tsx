@@ -3,7 +3,8 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { useAuth, type OAuthProvider } from '@/components/auth-provider';
-import { MIN_PASSWORD_LENGTH, validateEmail, validatePassword } from '@/lib/auth';
+import { PasswordRules } from '@/components/password-rules';
+import { PASSWORD_MIN_LENGTH, validateEmail, validatePassword } from '@/lib/auth';
 
 type Mode = 'in' | 'up' | 'forgot';
 
@@ -26,6 +27,8 @@ export function AuthForm() {
   const [error, setError] = useState<string | null>(initialError);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  // Set by a failed CREATE ACCOUNT submit: marks the password field and the unmet rules (SPEC 14).
+  const [passwordFailed, setPasswordFailed] = useState(false);
 
   // On success the browser leaves for the provider, so pending stays set until the page unloads.
   const onOAuth = async (provider: OAuthProvider) => {
@@ -44,6 +47,7 @@ export function AuthForm() {
     setMode(next);
     setError(null);
     setNotice(null);
+    setPasswordFailed(false);
   };
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -51,6 +55,7 @@ export function AuthForm() {
     if (pending) return;
     setError(null);
     setNotice(null);
+    setPasswordFailed(false);
 
     const emailError = validateEmail(email);
     if (emailError) return setError(emailError);
@@ -65,8 +70,13 @@ export function AuthForm() {
       return;
     }
 
-    const passwordError = validatePassword(password);
-    if (passwordError) return setError(passwordError);
+    // SIGN IN only needs a password (SPEC 14: older accounts may fail the new rules).
+    if (!password) return setError('Enter your password.');
+    if (mode === 'up' && validatePassword(password).length > 0) {
+      // The request is not sent. The rule list and field show what is missing.
+      setPasswordFailed(true);
+      return setError('PASSWORD DOES NOT MEET THE RULES');
+    }
 
     setPending(true);
     if (mode === 'in') {
@@ -162,7 +172,7 @@ export function AuthForm() {
             />
           </div>
           {mode !== 'forgot' && (
-            <div className="field">
+            <div className={`field${mode === 'up' && passwordFailed ? ' is-error' : ''}`}>
               <label htmlFor="auth-password">Password</label>
               <input
                 id="auth-password"
@@ -171,8 +181,9 @@ export function AuthForm() {
                 autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder={`${MIN_PASSWORD_LENGTH}+ characters`}
+                placeholder={`${PASSWORD_MIN_LENGTH}+ characters`}
               />
+              {mode === 'up' && <PasswordRules password={password} failed={passwordFailed} />}
             </div>
           )}
 
