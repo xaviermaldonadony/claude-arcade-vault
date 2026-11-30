@@ -1,4 +1,8 @@
 {
+  "permissions": {
+    "deny": ["Read(./.env.production)"],
+    "ask": ["Bash(psql:*)"]
+  },
   "hooks": {
     "PostToolUse": [
       {
