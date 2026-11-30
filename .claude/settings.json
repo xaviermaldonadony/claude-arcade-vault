@@ -1,6 +1,7 @@
 {
   "permissions": {
-    "deny": ["Read(./.env.production)", "Bash(*PROD_DB_URL*)"]
+    "deny": ["Read(./.env.production)"],
+    "ask": ["Bash(psql:*)"]
   },
   "hooks": {
     "PostToolUse": [

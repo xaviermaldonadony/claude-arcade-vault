@@ -6,11 +6,12 @@ What prod gets: the full schema (tables, Row Level Security, policies, grants, f
 
 Files:
 
-| File                                  | Purpose                                                         |
-| ------------------------------------- | --------------------------------------------------------------- |
-| `supabase/prod/0001-0008_initial.sql` | The one script. Migrations `0001` to `0008` in one transaction. |
-| `supabase/prod/verify.sql`            | Read-only checks. Every row must say `ok`.                      |
-| `.env.production.template`            | The app environment variables for the prod host.                |
+| File                                                         | Purpose                                                                               |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| `supabase/prod/0001-0008_initial.sql`                        | The one script. Migrations `0001` to `0008` in one transaction.                       |
+| `supabase/prod/verify.sql`                                   | Read-only checks. Every row must say `ok`.                                            |
+| `supabase/prod/post_initial_script_claude_readonly_role.sql` | Read-only role `claude_readonly` (grants, policies). Prod only, never dev. Section 7. |
+| `.env.production.template`                                   | The app environment variables for the prod host.                                      |
 
 ## 0. Isolation and safety net
 
@@ -125,3 +126,50 @@ The flow for every new database change:
 5. Run `supabase/prod/verify.sql` again. Claude updates it when a migration changes what it checks.
 
 Note: dev records migrations with timestamp versions (from the MCP `apply_migration` tool), and prod records them as `0001`, `0002`, and so on. The file name in `supabase/migrations/` is the shared key.
+
+## 7. Read-only access for Claude
+
+Claude reads prod data through a role that can only SELECT `games` and `scores`. It cannot read `profiles`, `auth.users`, or any other table, and it cannot write anything.
+
+### Setup (once)
+
+1. Prod SQL Editor: run `supabase/prod/post_initial_script_claude_readonly_role.sql` between `begin;` and `commit;`, then its history line (in the file's last comment). This file is prod only. Never run it on dev. Run `supabase/prod/verify.sql`; every row says `ok`.
+2. Generate a long random password and save it in your password manager. Then copy `supabase/prod/readonly-role-login.local.sql` (git-ignored; create it locally from this statement) and replace `<PASSWORD>` with the real password. Paste the file into the prod SQL Editor and run it. Never commit it, never rename it out of the `*.local.sql` pattern, and do not paste the password into any chat.
+
+   ```sql
+   begin;
+   alter role claude_readonly login password '<PASSWORD>' connection limit 5;
+   commit;
+   ```
+
+3. Dashboard > Connect > Transaction pooler. Build the URL: user `claude_readonly.<prod-ref>`, the pooler host and port `6543`, database `postgres`, `?sslmode=require`.
+4. In your own shell profile (not in this repo), set `export PROD_DB_URL='postgresql://claude_readonly.<prod-ref>:<PASSWORD>@<pooler-host>:6543/postgres?sslmode=require'`. Start a new shell after you set it.
+
+Claude then runs `psql "$PROD_DB_URL" -c "<SELECT ...>"`. `.claude/settings.json` asks for approval on every `psql` command.
+
+### Limits
+
+- Transaction pooler: session settings (`SET`) do not persist between queries. Safety comes from the grants and the role's `default_transaction_read_only` setting, not from per-session flags.
+- `connection limit 5` on the role.
+- `statement_timeout` is 10 seconds.
+
+### Check it works
+
+- `select count(*) from public.games;` returns 11.
+- These must fail with a permission error: `select * from public.profiles;`, `select * from auth.users;`, `insert into public.scores ...`, `delete from public.games;`.
+
+### Rotate the password
+
+Run in the prod SQL Editor: `alter role claude_readonly login password '<NEW>' connection limit 5;`. Then update `PROD_DB_URL` in your shell.
+
+### Revoke access
+
+Run in the prod SQL Editor, as a deliberate action (this removes the role):
+
+```sql
+-- DESTRUCTIVE: removes the claude_readonly role and its grants.
+drop owned by claude_readonly;
+drop role claude_readonly;
+```
+
+Then unset `PROD_DB_URL` in your shell.

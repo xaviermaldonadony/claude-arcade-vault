@@ -35,6 +35,9 @@ yarn-error.log*
 !.env.example
 !.env.production.template
 
+# prod SQL with a real password (never commit)
+supabase/prod/*.local.sql
+
 # vercel
 .vercel
 
